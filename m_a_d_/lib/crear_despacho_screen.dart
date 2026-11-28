@@ -115,6 +115,20 @@ class _CrearDespachoScreenState extends State<CrearDespachoScreen> {
               },
             ),
             const SizedBox(height: 12),
+            TextFormField(
+              controller: _controladorDestino,
+              decoration: const InputDecoration(
+                labelText: 'Centro médico destino',
+                border: OutlineInputBorder(),
+              ),
+              validator: (value) {
+                if (value == null || value.trim().isEmpty) {
+                  return 'Ingrese el centro médico destino';
+                }
+                return null;
+              },
+            ),
+            SizedBox(height: 12,),
             DropdownButtonFormField<String>(
               value: _tipoSangreSeleccionado,
               decoration: const InputDecoration(
@@ -153,7 +167,7 @@ class _CrearDespachoScreenState extends State<CrearDespachoScreen> {
                 } catch (_) {
                   cantidad = 0;
                 }
-                if(cantidad==null||cantidad<=0){
+                if(cantidad<=0){
                   return 'Ingrese una cantidad valida mayor a 0';
                 }
                 return null;
