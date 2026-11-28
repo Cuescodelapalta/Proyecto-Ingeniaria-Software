@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:m_a_d_/repositories/donante_repository.dart';
 import 'package:m_a_d_/registro_donantes_screen.dart';
@@ -12,6 +14,11 @@ class ListaDonantesScreen extends StatefulWidget {
 class _ListaDonantesScreenState extends State<ListaDonantesScreen> {
   late Future<List<Map<String, dynamic>>> _donantesFuture;
   String _filtroRut = '';
+  String _filtroNombre = '';
+  final TextEditingController _filtroRutController = TextEditingController();
+  final TextEditingController _filtroNombreController =
+      TextEditingController();
+  Timer? _nombreBusquedaDebounce;
 
   @override
   void initState() {
@@ -19,8 +26,36 @@ class _ListaDonantesScreenState extends State<ListaDonantesScreen> {
     _cargarDonantes();
   }
 
+  @override
+  void dispose() {
+    _nombreBusquedaDebounce?.cancel();
+    _filtroRutController.dispose();
+    _filtroNombreController.dispose();
+    super.dispose();
+  }
+
   void _cargarDonantes() {
-    _donantesFuture = DonanteRepository.listarDonantes();
+    final nombre = _filtroNombre.trim();
+    _donantesFuture = nombre.isEmpty
+        ? DonanteRepository.listarDonantes()
+        : DonanteRepository.buscarDonantePorNombre(nombre);
+  }
+
+  void _buscarPorNombre(String nombre) {
+    _nombreBusquedaDebounce?.cancel();
+    setState(() {
+      _filtroNombre = nombre;
+      if (nombre.trim().isEmpty) {
+        _cargarDonantes();
+      }
+    });
+
+    if (nombre.trim().isEmpty) return;
+
+    _nombreBusquedaDebounce = Timer(const Duration(milliseconds: 300), () {
+      if (!mounted) return;
+      setState(_cargarDonantes);
+    });
   }
 
   void _mostrarDetalleDonante(
@@ -103,7 +138,8 @@ class _ListaDonantesScreenState extends State<ListaDonantesScreen> {
       body: FutureBuilder<List<Map<String, dynamic>>>(
         future: _donantesFuture,
         builder: (context, snapshot) {
-          if (snapshot.connectionState == ConnectionState.waiting) {
+          if (snapshot.connectionState == ConnectionState.waiting &&
+              !snapshot.hasData) {
             return const Center(child: CircularProgressIndicator());
           }
 
@@ -137,26 +173,65 @@ class _ListaDonantesScreenState extends State<ListaDonantesScreen> {
             );
             return rutDonante.contains(rutBuscado);
           }).toList();
+          final hayFiltroNombre = _filtroNombre.trim().isNotEmpty;
+          final hayFiltroRut = _filtroRut.trim().isNotEmpty;
+          final mensajeSinResultados = donantes.isEmpty && !hayFiltroNombre
+              ? 'Aún no hay donantes registrados.'
+              : hayFiltroNombre && hayFiltroRut
+              ? 'No se encontraron donantes con esos filtros.'
+              : hayFiltroNombre
+              ? 'No se encontraron donantes para ese nombre.'
+              : 'No se encontraron donantes para ese RUT.';
 
           return Column(
             children: [
               Padding(
                 padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
-                child: TextField(
-                  decoration: InputDecoration(
-                    labelText: 'Buscar por RUT',
-                    hintText: 'Ingresa el RUT del donante',
-                    prefixIcon: const Icon(Icons.search),
-                    suffixIcon: _filtroRut.isEmpty
-                        ? null
-                        : IconButton(
-                            tooltip: 'Limpiar búsqueda',
-                            onPressed: () => setState(() => _filtroRut = ''),
-                            icon: const Icon(Icons.clear),
-                          ),
-                    border: const OutlineInputBorder(),
-                  ),
-                  onChanged: (valor) => setState(() => _filtroRut = valor),
+                child: Column(
+                  children: [
+                    TextField(
+                      controller: _filtroNombreController,
+                      decoration: InputDecoration(
+                        labelText: 'Buscar por nombre',
+                        hintText: 'Ingresa el nombre del donante',
+                        prefixIcon: const Icon(Icons.search),
+                        suffixIcon: _filtroNombre.isEmpty
+                            ? null
+                            : IconButton(
+                                tooltip: 'Limpiar búsqueda',
+                                onPressed: () {
+                                  _filtroNombreController.clear();
+                                  _buscarPorNombre('');
+                                },
+                                icon: const Icon(Icons.clear),
+                              ),
+                        border: const OutlineInputBorder(),
+                      ),
+                      onChanged: _buscarPorNombre,
+                    ),
+                    const SizedBox(height: 8),
+                    TextField(
+                      controller: _filtroRutController,
+                      decoration: InputDecoration(
+                        labelText: 'Buscar por RUT',
+                        hintText: 'Ingresa el RUT del donante',
+                        prefixIcon: const Icon(Icons.search),
+                        suffixIcon: _filtroRut.isEmpty
+                            ? null
+                            : IconButton(
+                                tooltip: 'Limpiar búsqueda',
+                                onPressed: () {
+                                  _filtroRutController.clear();
+                                  setState(() => _filtroRut = '');
+                                },
+                                icon: const Icon(Icons.clear),
+                              ),
+                        border: const OutlineInputBorder(),
+                      ),
+                      onChanged: (valor) =>
+                          setState(() => _filtroRut = valor),
+                    ),
+                  ],
                 ),
               ),
               Expanded(
@@ -168,9 +243,7 @@ class _ListaDonantesScreenState extends State<ListaDonantesScreen> {
                             mainAxisSize: MainAxisSize.min,
                             children: [
                               Text(
-                                donantes.isEmpty
-                                    ? 'Aún no hay donantes registrados.'
-                                    : 'No se encontraron donantes para ese RUT.',
+                                mensajeSinResultados,
                                 textAlign: TextAlign.center,
                               ),
                               const SizedBox(height: 12),
