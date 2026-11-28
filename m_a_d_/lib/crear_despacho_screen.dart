@@ -95,7 +95,73 @@ class _CrearDespachoScreenState extends State<CrearDespachoScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(title: const Text('Despachar unidades')),
-      body: const Center(child: Text('')),
+      body: Form(
+        key: _formKey,
+        child: ListView(
+          padding: const EdgeInsets.all(16),
+          children: [
+            TextFormField(
+              controller: _controladorSede,
+              decoration: const InputDecoration(
+                labelText: 'Sede de origen',
+                border: OutlineInputBorder(),
+              ),
+              onChanged: (_) => _actualizarSugerenciasFEFO(),
+              validator: (value) {
+                if (value == null || value.trim().isEmpty) {
+                  return 'Ingrese la sede de origen';
+                }
+                return null;
+              },
+            ),
+            const SizedBox(height: 12),
+            DropdownButtonFormField<String>(
+              value: _tipoSangreSeleccionado,
+              decoration: const InputDecoration(
+                labelText: 'Tipo de sangre',
+                border: OutlineInputBorder(),
+              ),
+              items: _tiposSangre
+                  .map(
+                    (tipo) => DropdownMenuItem(value: tipo, child: Text(tipo)),
+                  )
+                  .toList(),
+              onChanged: (value) {
+                setState(() => _tipoSangreSeleccionado = value);
+                _actualizarSugerenciasFEFO();
+              },
+              validator: (value) {
+                if (value == null) {
+                  return 'Seleccione un tipo de sangre';
+                }
+                return null;
+              },
+            ),
+            const SizedBox(height: 12),
+            TextFormField(
+              controller: _controladorCantidad,
+              decoration: const InputDecoration(
+                labelText: 'Cantidad de unidades',
+                border: OutlineInputBorder(),
+              ),
+              inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+              onChanged: (_)=> _actualizarSugerenciasFEFO(),
+              validator: (value){
+                int cantidad = 0;
+                try {
+                  cantidad = int.parse(_controladorCantidad.text.trim());
+                } catch (_) {
+                  cantidad = 0;
+                }
+                if(cantidad==null||cantidad<=0){
+                  return 'Ingrese una cantidad valida mayor a 0';
+                }
+                return null;
+              },
+            ),
+          ],
+        ),
+      ),
     );
   }
 }
