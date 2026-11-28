@@ -5,6 +5,32 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:m_a_d_/lista_donantes_screen.dart';
 
+Future<void> _esperarCargaDonantes(WidgetTester tester) async {
+  var intentos = 0;
+  while (tester.any(find.byType(CircularProgressIndicator)) && intentos < 50) {
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 50)),
+    );
+    await tester.pump();
+    intentos++;
+  }
+}
+
+Future<void> _esperarVisibilidad(
+  WidgetTester tester,
+  Finder finder, {
+  required bool visible,
+}) async {
+  var intentos = 0;
+  while (tester.any(finder) != visible && intentos < 50) {
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 50)),
+    );
+    await tester.pump();
+    intentos++;
+  }
+}
+
 void main() {
   const filePath = 'donantes.json';
   final file = File(filePath);
@@ -123,11 +149,65 @@ void main() {
       intentos++;
     }
 
-    await tester.enterText(find.byType(TextField), '12345678');
+    await tester.enterText(find.byType(TextField).at(1), '12345678');
     await tester.pump();
 
     expect(find.text('Ana Pérez'), findsOneWidget);
     expect(find.text('Luis Soto'), findsNothing);
+  });
+
+  testWidgets('filtra por nombre usando búsqueda parcial e ignora mayúsculas', (
+    tester,
+  ) async {
+    await tester.runAsync(
+      () => file.writeAsString(
+        jsonEncode([
+          {'nombre': 'Ana Pérez', 'rut': '12.345.678-5'},
+          {'nombre': 'Ana Silva', 'rut': '98.765.432-1'},
+          {'nombre': 'Luis Soto', 'rut': '11.111.111-1'},
+        ]),
+      ),
+    );
+
+    await tester.pumpWidget(const MaterialApp(home: ListaDonantesScreen()));
+
+    await _esperarCargaDonantes(tester);
+
+    await tester.enterText(find.byType(TextField).at(0), 'aNa');
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(find.byType(TextField), findsNWidgets(2));
+
+    await _esperarVisibilidad(tester, find.text('Luis Soto'), visible: false);
+
+    expect(find.text('Ana Pérez'), findsOneWidget);
+    expect(find.text('Ana Silva'), findsOneWidget);
+    expect(find.text('Luis Soto'), findsNothing);
+
+    await tester.enterText(find.byType(TextField).at(1), '12345678');
+    await tester.pump();
+
+    expect(find.text('Ana Pérez'), findsOneWidget);
+    expect(find.text('Ana Silva'), findsNothing);
+
+    await tester.tap(find.byTooltip('Limpiar búsqueda').last);
+    await tester.pump();
+    await tester.tap(find.byTooltip('Limpiar búsqueda').first);
+    await tester.pump();
+
+    await _esperarVisibilidad(tester, find.text('Luis Soto'), visible: true);
+
+    expect(
+      tester.widget<TextField>(find.byType(TextField).at(0)).controller!.text,
+      isEmpty,
+    );
+    expect(
+      tester.widget<TextField>(find.byType(TextField).at(1)).controller!.text,
+      isEmpty,
+    );
+
+    expect(find.text('Ana Pérez'), findsOneWidget);
+    expect(find.text('Ana Silva'), findsOneWidget);
+    expect(find.text('Luis Soto'), findsOneWidget);
   });
 
   testWidgets('muestra opción de registro cuando el RUT no coincide', (
@@ -153,7 +233,7 @@ void main() {
       intentos++;
     }
 
-    await tester.enterText(find.byType(TextField), '999999999');
+    await tester.enterText(find.byType(TextField).at(1), '999999999');
     await tester.pump();
 
     expect(
@@ -164,5 +244,49 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Registrar nuevo donante'), findsOneWidget);
+  });
+
+  testWidgets('muestra todos los donantes registrados al abrir el listado', (
+    tester,
+  ) async {
+    await tester.runAsync(
+      () => file.writeAsString(
+        jsonEncode([
+          {'nombre': 'Ana Pérez', 'rut': '123456785'},
+          {'nombre': 'Luis Soto', 'rut': '987654321'},
+        ]),
+      ),
+    );
+
+    await tester.pumpWidget(const MaterialApp(home: ListaDonantesScreen()));
+    await _esperarCargaDonantes(tester);
+
+    expect(find.text('Ana Pérez'), findsOneWidget);
+    expect(find.text('RUT: 123456785'), findsOneWidget);
+    expect(find.text('Luis Soto'), findsOneWidget);
+    expect(find.text('RUT: 987654321'), findsOneWidget);
+  });
+
+  testWidgets('avisa cuando no hay coincidencias por nombre', (tester) async {
+    await tester.runAsync(
+      () => file.writeAsString(
+        jsonEncode([
+          {'nombre': 'Ana Pérez', 'rut': '123456785'},
+        ]),
+      ),
+    );
+
+    await tester.pumpWidget(const MaterialApp(home: ListaDonantesScreen()));
+    await _esperarCargaDonantes(tester);
+
+    await tester.enterText(find.byType(TextField).at(0), 'Nombre inexistente');
+    await tester.pump(const Duration(milliseconds: 300));
+    await _esperarVisibilidad(tester, find.text('Ana Pérez'), visible: false);
+
+    expect(
+      find.text('No se encontraron donantes para ese nombre.'),
+      findsOneWidget,
+    );
+    expect(find.text('Registrar donante'), findsOneWidget);
   });
 }
