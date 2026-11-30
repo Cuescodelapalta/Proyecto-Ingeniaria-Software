@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:m_a_d_/registro_unidades_screen.dart';
 import 'package:m_a_d_/inventario_unidades_screen.dart';
 import 'package:m_a_d_/registro_donantes_screen.dart';
+import 'package:m_a_d_/ordenes_despacho_screen.dart';
 
 class HomeScreen extends StatelessWidget {
   const HomeScreen({super.key}); 
@@ -61,6 +62,23 @@ class HomeScreen extends StatelessWidget {
                 },
                 icon: const Icon(Icons.inventory_2_outlined),
                 label: const Text('Revisar inventario'),
+                style: ElevatedButton.styleFrom(
+                  padding: const EdgeInsets.symmetric(vertical: 14),
+                  backgroundColor: Colors.red.shade50,
+                  foregroundColor: Colors.red.shade800,
+                ),
+              ),
+              const SizedBox(height: 16),
+              // Botón para ir al listado de órdenes de despacho
+              ElevatedButton.icon(
+                onPressed: () {
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(builder: (_) => const OrdenesDespachoScreen()),
+                  );
+                },
+                icon: const Icon(Icons.local_shipping_outlined),
+                label: const Text('Órdenes de despacho'),
                 style: ElevatedButton.styleFrom(
                   padding: const EdgeInsets.symmetric(vertical: 14),
                   backgroundColor: Colors.red.shade50,
