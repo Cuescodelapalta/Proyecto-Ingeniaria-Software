@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:m_a_d_/orden_despacho.dart';
+import 'package:m_a_d_/repositories/despacho_repository.dart';
 
 Future<String?> mostrarModalEditarDestino(
   BuildContext context, {
@@ -81,7 +83,7 @@ class _ModalEditarDestinoDialogState extends State<_ModalEditarDestinoDialog> {
 }
 Future<bool> mostrarDialogoCancelarOrden(
   BuildContext context, {
-  required dynamic idOrden,
+  required int idOrden,
 }) async {
   final confirmado = await showDialog<bool>(
     context: context,
@@ -113,7 +115,7 @@ Future<bool> mostrarDialogoCancelarOrden(
 /// Diálogo de confirmación para marcar salida física a "En ruta" (Tarea 6.3 - Parte 2).
 Future<bool> mostrarDialogoMarcarEnRuta(
   BuildContext context, {
-  required dynamic idOrden,
+  required int idOrden,
 }) async {
   final confirmado = await showDialog<bool>(
     context: context,
@@ -142,18 +144,20 @@ Future<bool> mostrarDialogoMarcarEnRuta(
   return confirmado ?? false;
 }
 
-class TarjetaDespachoInteractiva extends StatefulWidget {
-  final Map<String, dynamic> ordenInicial;
-  final Future<bool> Function(dynamic id, String nuevoDestino)? onGuardarDestino;
-  final Future<bool> Function(dynamic id)? onCancelarOrden;
-  final Future<bool> Function(dynamic id)? onMarcarEnRuta;
+class TarjetaDespachoInteractiva extends StatefulWidget { 
+  final OrdenDespacho orden;
+  final Future<void> Function(int id, String nuevoDestino)? onGuardarDestino;
+  final Future<void> Function(int id)? onCancelarOrden;
+  final Future<void> Function(int id)? onMarcarEnRuta;
+  final VoidCallback? onOrdenActualizada;
 
   const TarjetaDespachoInteractiva({
     super.key,
-    required this.ordenInicial,
+    required this.orden,
     this.onGuardarDestino,
     this.onCancelarOrden,
     this.onMarcarEnRuta,
+    this.onOrdenActualizada,
   });
 
   @override
@@ -163,87 +167,120 @@ class TarjetaDespachoInteractiva extends StatefulWidget {
 
 class _TarjetaDespachoInteractivaState
     extends State<TarjetaDespachoInteractiva> {
-  late Map<String, dynamic> _orden;
+  late String _centroMedicoDestino;
+  late String _estado;
+  bool _procesando = false;
 
   @override
   void initState() {
     super.initState();
-    _orden = Map<String, dynamic>.from(widget.ordenInicial);
+    _centroMedicoDestino = widget.orden.centroMedicoDestino;
+    _estado = widget.orden.estado;
   }
 
-  void _mostrarNotificacion(String mensaje) {
+
+  @override
+  void didUpdateWidget(covariant TarjetaDespachoInteractiva oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.orden.id != widget.orden.id ||
+        oldWidget.orden.estado != widget.orden.estado ||
+        oldWidget.orden.centroMedicoDestino !=
+            widget.orden.centroMedicoDestino) {
+      _centroMedicoDestino = widget.orden.centroMedicoDestino;
+      _estado = widget.orden.estado;
+    }
+  }
+
+  void _mostrarNotificacion(String mensaje, {bool esError = false}) {
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text(mensaje),
-        backgroundColor: Colors.green.shade700,
+        backgroundColor: esError ? Colors.red.shade800 : Colors.green.shade700,
       ),
     );
   }
+  Future<void> _ejecutarAccion({
+    required Future<void> Function() operacion,
+    required VoidCallback onExitoLocal,
+    required String mensajeExito,
+  }) async {
+    setState(() => _procesando = true);
+    try {
+      await operacion();
+      if (!mounted) return;
+      setState(onExitoLocal);
+      _mostrarNotificacion(mensajeExito);
+      widget.onOrdenActualizada?.call();
+    } on DespachoNoModificableException catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _estado = e.estado;
+      });
+      _mostrarNotificacion(e.mensaje, esError: true);
+      widget.onOrdenActualizada?.call();
+    } catch (e) {
+      if (!mounted) return;
+      _mostrarNotificacion('Error al actualizar el despacho: $e', esError: true);
+    } finally {
+      if (mounted) {
+        setState(() => _procesando = false);
+      }
+    }
+  }
+
 
   Future<void> _manejarEdicion() async {
     final nuevoDestino = await mostrarModalEditarDestino(
       context,
-      destinoActual: (_orden['hospital_destino'] ?? '').toString(),
+      destinoActual: _centroMedicoDestino,
     );
     if (nuevoDestino == null) return;
 
-    final ok = widget.onGuardarDestino != null
-        ? await widget.onGuardarDestino!(_orden['id'], nuevoDestino)
-        : true;
-
-    if (ok && mounted) {
-      setState(() {
-        _orden['hospital_destino'] = nuevoDestino;
-      });
-      _mostrarNotificacion('Destino del despacho actualizado correctamente.');
-    }
+    await _ejecutarAccion(
+      operacion: () => widget.onGuardarDestino != null
+          ? widget.onGuardarDestino!(widget.orden.id, nuevoDestino)
+          : DespachoRepository.actualizarDestino(widget.orden.id, nuevoDestino),
+      onExitoLocal: () => _centroMedicoDestino = nuevoDestino,
+      mensajeExito: 'Destino del despacho actualizado correctamente.',
+    );
   }
 
   Future<void> _manejarCancelacion() async {
     final confirmado = await mostrarDialogoCancelarOrden(
       context,
-      idOrden: _orden['id'],
+      idOrden: widget.orden.id,
     );
     if (!confirmado) return;
-
-    final ok = widget.onCancelarOrden != null
-        ? await widget.onCancelarOrden!(_orden['id'])
-        : true;
-
-    if (ok && mounted) {
-      setState(() {
-        _orden['estado'] = 'Cancelada';
-      });
-      _mostrarNotificacion('Orden cancelada y unidades liberadas al inventario.');
-    }
+    await _ejecutarAccion(
+      operacion: () => widget.onCancelarOrden != null
+        ? widget.onCancelarOrden!(widget.orden.id)
+        : DespachoRepository.cancelarOrden(widget.orden.id),
+      onExitoLocal: () => _estado = 'Cancelada',
+      mensajeExito: 'Orden cancelada y unidades liberadas al inventario.',
+      );
   }
 
   Future<void> _manejarSalidaEnRuta() async {
     final confirmado = await mostrarDialogoMarcarEnRuta(
       context,
-      idOrden: _orden['id'],
+      idOrden: widget.orden.id,
     );
     if (!confirmado) return;
-
-    final ok = widget.onMarcarEnRuta != null
-        ? await widget.onMarcarEnRuta!(_orden['id'])
-        : true;
-
-    if (ok && mounted) {
-      setState(() {
-        _orden['estado'] = 'En ruta';
-      });
-      _mostrarNotificacion('Despacho marcado como "En ruta".');
-    }
+    
+    await _ejecutarAccion(
+      operacion: () => widget.onMarcarEnRuta != null
+          ? widget.onMarcarEnRuta!(widget.orden.id)
+          : DespachoRepository.confirmarSalida(widget.orden.id),
+      onExitoLocal: () => _estado = 'En ruta',
+      mensajeExito: 'Despacho marcado como "En ruta".',
+    );
   }
 
   @override
   Widget build(BuildContext context) {
-    final String estado = (_orden['estado'] ?? 'Pendiente').toString();
-    final bool esPendiente = estado == 'Pendiente';
-    final String ruta =
-        '${_orden['sede_origen']} → ${_orden['hospital_destino']}';
+    final bool esPendiente = _estado == 'Pendiente';
+    final String ruta = '${widget.orden.sedeOrigen} → $_centroMedicoDestino';
 
     return Card(
       margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
@@ -264,27 +301,32 @@ class _TarjetaDespachoInteractivaState
                     ),
                   ),
                 ),
-                Chip(label: Text(estado)),
+                Chip(label: Text(_estado)),
               ],
             ),
-            if (esPendiente) ...[
+            const SizedBox(height: 4),
+            Text(
+              'Orden #${widget.orden.id} • ${widget.orden.unidadesIds.length} unidad(es)',
+            style: TextStyle(color: Colors.grey.shade700, fontSize: 13),
+        ),
+        if (esPendiente) ...[
               const SizedBox(height: 12),
               Wrap(
                 spacing : 8,
                 runSpacing: 8,
                 children: [
                   OutlinedButton.icon(
-                    onPressed: _manejarEdicion,
+                    onPressed: _procesando ? null : _manejarEdicion,
                     icon: const Icon(Icons.edit),
                     label: const Text('Editar destino'),
                   ),
                   OutlinedButton.icon(
-                    onPressed: _manejarCancelacion,
+                    onPressed: _procesando ? null : _manejarCancelacion,
                     icon: const Icon(Icons.cancel_outlined),
                     label: const Text('Cancelar orden'),
                   ),
                   ElevatedButton.icon(
-                    onPressed: _manejarSalidaEnRuta,
+                    onPressed: _procesando ? null : _manejarSalidaEnRuta,
                     icon: const Icon(Icons.local_shipping),
                     label: const Text('En ruta'),
                   ),

@@ -1,21 +1,37 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:m_a_d_/orden_despacho.dart';
+import 'package:m_a_d_/repositories/despacho_repository.dart';
 import 'package:m_a_d_/widgets/despacho_acciones_ui.dart';
 
-void main() {
+void main(){
+    OrdenDespacho crearOrdenPrueba({
+    int id = 101,
+    String destino = 'Hospital Regional',
+    String estado = 'Pendiente',
+  }) {
+    return OrdenDespacho(
+      id: id,
+      fechaSolicitud: DateTime.now(),
+      sedeOrigen: 'Banco Concepción',
+      centroMedicoDestino: destino,
+      estado: estado,
+      unidadesIds: const [1, 2],
+    );
+  }
   group('Task 6.3 - Implementar modal de edición de destino y flujo de cancelación/salida en UI', () {
     testWidgets(
         'Test 1: Edita hospital de destino y refleja el cambio en la ruta',
         (WidgetTester tester) async {
+          String? destinoGuardado;
+
       await tester.pumpWidget(
-        const MaterialApp(
+        MaterialApp(
           home: Scaffold(
             body: TarjetaDespachoInteractiva(
-              ordenInicial: {
-                'id': 101,
-                'sede_origen': 'Banco Concepción',
-                'hospital_destino': 'Hospital Regional',
-                'estado': 'Pendiente',
+              orden: crearOrdenPrueba(id: 101, destino: 'Hospital Regional'),
+              onGuardarDestino: (id, nuevoDestino) async {
+                destinoGuardado = nuevoDestino;  
               },
             ),
           ),
@@ -37,6 +53,7 @@ void main() {
       await tester.tap(find.text('Guardar'));
       await tester.pumpAndSettle();
 
+      expect(destinoGuardado, 'Clínica Biobío');
       expect(
         find.text('Banco Concepción → Clínica Biobío'),
         findsOneWidget,
@@ -51,15 +68,11 @@ void main() {
         'Test 2: Rechaza edición de destino con campo vacío y mantiene el modal',
         (WidgetTester tester) async {
       await tester.pumpWidget(
-        const MaterialApp(
+        MaterialApp(
           home: Scaffold(
             body: TarjetaDespachoInteractiva(
-              ordenInicial: {
-                'id': 102,
-                'sede_origen': 'Banco Concepción',
-                'hospital_destino': 'Hospital Higueras',
-                'estado': 'Pendiente',
-              },
+              orden: crearOrdenPrueba(id: 102, destino: 'Hospital Higueras'),
+              onGuardarDestino: (_, __) async {},
             ),
           ),
         ),
@@ -78,15 +91,15 @@ void main() {
 testWidgets(
         'Test 3: Cancela orden pendiente desde el diálogo y oculta botones',
         (WidgetTester tester) async {
+          int? idCancelado;
+
       await tester.pumpWidget(
-        const MaterialApp(
+        MaterialApp(
           home: Scaffold(
             body: TarjetaDespachoInteractiva(
-              ordenInicial: {
-                'id': 103,
-                'sede_origen': 'Banco Concepción',
-                'hospital_destino': 'Hospital Regional',
-                'estado': 'Pendiente',
+              orden: crearOrdenPrueba(id: 103),
+              onCancelarOrden: (id) async {
+                idCancelado = id;
               },
             ),
           ),
@@ -101,6 +114,7 @@ testWidgets(
       await tester.tap(find.text('Confirmar cancelación'));
       await tester.pumpAndSettle();
 
+      expect(idCancelado, 103);
       expect(find.text('Cancelada'), findsOneWidget);
       expect(find.text('Pendiente'), findsNothing);
       expect(find.text('Editar destino'), findsNothing);
@@ -114,15 +128,15 @@ testWidgets(
     testWidgets(
         'Test 4: Confirma salida a ruta y bloquea ediciones posteriores',
         (WidgetTester tester) async {
+          int? idEnRuta;
+
       await tester.pumpWidget(
-        const MaterialApp(
+        MaterialApp(
           home: Scaffold(
             body: TarjetaDespachoInteractiva(
-              ordenInicial: {
-                'id': 104,
-                'sede_origen': 'Banco Concepción',
-                'hospital_destino': 'Hospital Traumatológico',
-                'estado': 'Pendiente',
+              orden: crearOrdenPrueba(id: 104, destino: 'Hospital Traumatológico'),
+              onMarcarEnRuta: (id) async {
+                idEnRuta = id;
               },
             ),
           ),
@@ -137,6 +151,7 @@ testWidgets(
       await tester.tap(find.text('Confirmar salida'));
       await tester.pumpAndSettle();
 
+      expect(idEnRuta, 104);
       expect(find.text('En ruta'), findsOneWidget);
       expect(find.text('Pendiente'), findsNothing);
       expect(find.text('Editar destino'), findsNothing);
@@ -145,6 +160,37 @@ testWidgets(
         find.text('Despacho marcado como "En ruta".'),
         findsOneWidget,
       );
+    });
+
+testWidgets(
+        'Test 5: Muestra error y bloquea botones si la orden expiró a En ruta',
+        (WidgetTester tester) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: TarjetaDespachoInteractiva(
+              orden: crearOrdenPrueba(id: 105),
+              onGuardarDestino: (_, __) async {
+                throw DespachoNoModificableException('En ruta');
+              },
+            ),
+          ),
+        ),
+      );
+
+      await tester.tap(find.text('Editar destino'));
+      await tester.pumpAndSettle();
+
+      await tester.enterText(find.byType(TextFormField), 'Nuevo Hospital');
+      await tester.tap(find.text('Guardar'));
+      await tester.pumpAndSettle();
+
+      expect(
+        find.text('No se puede modificar un despacho en ruta.'),
+        findsOneWidget,
+      );
+      expect(find.text('En ruta'), findsOneWidget);
+      expect(find.text('Editar destino'), findsNothing);
     });
   });
 }
