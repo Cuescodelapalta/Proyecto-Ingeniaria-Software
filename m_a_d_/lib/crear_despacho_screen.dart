@@ -91,6 +91,76 @@ class _CrearDespachoScreenState extends State<CrearDespachoScreen> {
     });
   }
 
+  Future<void> _confirmarOrden() async {
+    if (!_formKey.currentState!.validate()) {
+      return;
+    }
+    int cantidad = 0;
+    try {
+      cantidad = int.parse(_controladorCantidad.text.trim());
+    } catch (_) {
+      cantidad = 0;
+    }
+
+    if (_stockInsuficiente) {
+      setState(() {
+        _errorUnidades = 'No hay stock suficiente para completar la orden.';
+      });
+      return;
+    }
+
+    if (_idsSeleccionados.length != cantidad) {
+      setState(() {
+        _errorUnidades =
+            'Debe seleccionar la cantidad de unidades requeridas: $cantidad';
+      });
+      return;
+    }
+    setState(() {
+      _guardando = true;
+      _errorUnidades = null;
+    });
+
+    try {
+      final orden = await DespachoService.ejecutarDespacho(
+        sede: _controladorSede.text.trim(),
+        destino: _controladorDestino.text.trim(),
+        unidadesIds: List<int>.from(_idsSeleccionados),
+      );
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Orden ${orden.id} confirmada con éxito'),
+          backgroundColor: Colors.green,
+        ),
+      );
+      _formKey.currentState!.reset();
+      _controladorSede.clear();
+      _controladorDestino.clear();
+      _controladorCantidad.clear();
+      setState(() {
+        _tipoSangreSeleccionado = null;
+        _unidadesElegibles = [];
+        _idsSeleccionados.clear();
+        _stockInsuficiente = false;
+      });
+    } catch (e) {
+      if (!mounted) {
+        return;
+      }
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Error al confirmar el despacho: $e'),
+          backgroundColor: Colors.red,
+        ),
+      );
+    } finally {
+      if (mounted) {
+        setState(() => _guardando = false);
+      }
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -128,9 +198,9 @@ class _CrearDespachoScreenState extends State<CrearDespachoScreen> {
                 return null;
               },
             ),
-            SizedBox(height: 12,),
+            SizedBox(height: 12),
             DropdownButtonFormField<String>(
-              value: _tipoSangreSeleccionado,
+              initialValue: _tipoSangreSeleccionado,
               decoration: const InputDecoration(
                 labelText: 'Tipo de sangre',
                 border: OutlineInputBorder(),
@@ -159,19 +229,87 @@ class _CrearDespachoScreenState extends State<CrearDespachoScreen> {
                 border: OutlineInputBorder(),
               ),
               inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-              onChanged: (_)=> _actualizarSugerenciasFEFO(),
-              validator: (value){
+              onChanged: (_) => _actualizarSugerenciasFEFO(),
+              validator: (value) {
                 int cantidad = 0;
                 try {
                   cantidad = int.parse(_controladorCantidad.text.trim());
                 } catch (_) {
                   cantidad = 0;
                 }
-                if(cantidad<=0){
+                if (cantidad <= 0) {
                   return 'Ingrese una cantidad valida mayor a 0';
                 }
                 return null;
               },
+            ),
+            const SizedBox(height: 16),
+            if (_cargandoUnidades)
+              const Center(child: CircularProgressIndicator()),
+            if (_stockInsuficiente)
+              Container(
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(
+                  color: Colors.red.shade50,
+                  border: Border.all(color: Colors.red.shade300),
+                  borderRadius: BorderRadius.circular(8),
+                ),
+                child: Text(
+                  'Stock insuficiente, solo hay ${_unidadesElegibles.length} unidades disponibles',
+                  style: TextStyle(color: Colors.red),
+                ),
+              ),
+            if (!_cargandoUnidades && _unidadesElegibles.isNotEmpty)
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const SizedBox(height: 8),
+                  Text(
+                    'Unidades sugeridas',
+                    style: const TextStyle(fontWeight: FontWeight.bold),
+                  ),
+                  const SizedBox(height: 8),
+                  for (final unidad in _unidadesElegibles)
+                    CheckboxListTile(
+                      value: _idsSeleccionados.contains(unidad['id'] as int),
+                      title: Text('Unidad ${unidad['id']}'),
+                      subtitle: Text(
+                        'Vencimiento ${unidad['fecha_caducidad']}',
+                      ),
+                      onChanged: (checked) {
+                        final id = unidad['id'] as int;
+                        setState(() {
+                          if (checked == true) {
+                            _idsSeleccionados.add(id);
+                          } else {
+                            _idsSeleccionados.remove(id);
+                          }
+                          _errorUnidades = null;
+                        });
+                      },
+                    ),
+                ],
+              ),
+            if (_errorUnidades != null)
+              Padding(
+                padding: const EdgeInsets.only(top: 8),
+                child: Text(
+                  _errorUnidades!,
+                  style: const TextStyle(color: Colors.red),
+                ),
+              ),
+            const SizedBox(height: 20),
+            ElevatedButton(
+              onPressed: (_guardando || _stockInsuficiente)
+                  ? null
+                  : _confirmarOrden,
+              child: _guardando
+                  ? const SizedBox(
+                      height: 20,
+                      width: 20,
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    )
+                  : const Text('Confirmar orden'),
             ),
           ],
         ),
