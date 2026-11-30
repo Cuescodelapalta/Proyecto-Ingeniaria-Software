@@ -4,9 +4,13 @@ import 'package:flutter/material.dart';
 import 'package:m_a_d_/repositories/donante_repository.dart';
 import 'package:m_a_d_/registro_donantes_screen.dart';
 
+/// Lista donantes y permite filtrar por nombre y RUT, incluso en conjunto.
+///
+/// Al seleccionar una ficha se muestran sus datos completos.
 class ListaDonantesScreen extends StatefulWidget {
   const ListaDonantesScreen({super.key});
 
+  /// Crea el estado que administra la carga y los filtros del listado.
   @override
   State<ListaDonantesScreen> createState() => _ListaDonantesScreenState();
 }
@@ -20,12 +24,14 @@ class _ListaDonantesScreenState extends State<ListaDonantesScreen> {
       TextEditingController();
   Timer? _nombreBusquedaDebounce;
 
+  /// Inicia la carga de donantes cuando se crea la pantalla.
   @override
   void initState() {
     super.initState();
     _cargarDonantes();
   }
 
+  /// Cancela la búsqueda pendiente y libera los controladores de texto.
   @override
   void dispose() {
     _nombreBusquedaDebounce?.cancel();
@@ -34,30 +40,38 @@ class _ListaDonantesScreenState extends State<ListaDonantesScreen> {
     super.dispose();
   }
 
+  /// Carga todos los donantes o aplica primero el filtro por nombre.
   void _cargarDonantes() {
     final nombre = _filtroNombre.trim();
+    // El nombre reduce los resultados en el repositorio; el RUT se aplica
+    // después sobre esa lista.
     _donantesFuture = nombre.isEmpty
         ? DonanteRepository.listarDonantes()
         : DonanteRepository.buscarDonantePorNombre(nombre);
   }
 
+  /// Actualiza el nombre buscado y retrasa la consulta hasta que termine
+  /// de escribir.
   void _buscarPorNombre(String nombre) {
     _nombreBusquedaDebounce?.cancel();
     setState(() {
       _filtroNombre = nombre;
       if (nombre.trim().isEmpty) {
+        // Al borrar el nombre se recupera la lista completa inmediatamente.
         _cargarDonantes();
       }
     });
 
     if (nombre.trim().isEmpty) return;
 
+    // Espera a que termine la escritura antes de consultar el repositorio.
     _nombreBusquedaDebounce = Timer(const Duration(milliseconds: 300), () {
       if (!mounted) return;
       setState(_cargarDonantes);
     });
   }
 
+  /// Muestra los datos completos del donante en un diálogo.
   void _mostrarDetalleDonante(
     BuildContext context,
     Map<String, dynamic> donante,
@@ -115,11 +129,13 @@ class _ListaDonantesScreenState extends State<ListaDonantesScreen> {
     );
   }
 
+  /// Convierte un dato del donante a texto y usa un reemplazo si está vacío.
   String _valorDetalle(dynamic valor, {String valorVacio = 'No registrado'}) {
     final texto = valor?.toString().trim() ?? '';
     return texto.isEmpty ? valorVacio : texto;
   }
 
+  /// Abre el formulario para registrar un nuevo donante.
   void _irARegistroDonante() {
     Navigator.push(
       context,
@@ -127,6 +143,7 @@ class _ListaDonantesScreenState extends State<ListaDonantesScreen> {
     );
   }
 
+  /// Construye los filtros, el estado del listado y las fichas visibles.
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -138,6 +155,7 @@ class _ListaDonantesScreenState extends State<ListaDonantesScreen> {
       body: FutureBuilder<List<Map<String, dynamic>>>(
         future: _donantesFuture,
         builder: (context, snapshot) {
+          // Mantiene visibles los filtros y los resultados anteriores al buscar.
           if (snapshot.connectionState == ConnectionState.waiting &&
               !snapshot.hasData) {
             return const Center(child: CircularProgressIndicator());
@@ -166,6 +184,8 @@ class _ListaDonantesScreenState extends State<ListaDonantesScreen> {
           }
 
           final donantes = snapshot.data ?? [];
+          // La normalización permite coincidir con RUT ingresados con o sin
+          // puntos o guion.
           final rutBuscado = DonanteRepository.normalizarRut(_filtroRut);
           final donantesFiltrados = donantes.where((donante) {
             final rutDonante = DonanteRepository.normalizarRut(
