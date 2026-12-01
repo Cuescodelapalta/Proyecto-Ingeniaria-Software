@@ -2,6 +2,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:m_a_d_/despacho_services.dart';
 
+/// Pantalla para crear y confirmar una nueva orden de despacho de unidades de sangre
+/// 
+/// Permite ingresar sede de origen, centro médico destino, tipo de sangre y la cantidad de
+/// unidades de sangre requeridas. Sugiere automáticamente las unidades disponibles bajo 
+/// el criterio FEFO y permite ajustar manualmente la selección antes de confirmar la orden
 class CrearDespachoScreen extends StatefulWidget {
   const CrearDespachoScreen({super.key});
 
@@ -28,7 +33,10 @@ class _CrearDespachoScreenState extends State<CrearDespachoScreen> {
     'O-',
   ];
 
+  /// Unidades disponibles que coinciden con la sede y el tipo de sangre.
   List<Map<String, dynamic>> _unidadesElegibles = [];
+
+  /// IDs de las unidades actualmente seleccionadas para el despacho. 
   final List<int> _idsSeleccionados = [];
 
   bool _cargandoUnidades = false;
@@ -43,7 +51,9 @@ class _CrearDespachoScreenState extends State<CrearDespachoScreen> {
     _controladorCantidad.dispose();
     super.dispose();
   }
-
+  
+  /// Consulta las unidades elegibles según sede y tipo de sangre, actualiza el estado de stock
+  /// y preselecciona las más próximas a vencer. 
   Future<void> _actualizarSugerenciasFEFO() async {
     final sede = _controladorSede.text.trim();
     final tipo = _tipoSangreSeleccionado;
@@ -53,6 +63,7 @@ class _CrearDespachoScreenState extends State<CrearDespachoScreen> {
     } catch (_) {
       cantidad = 0;
     }
+    // Si faltan filtros obligatorios, limpia las sugerencias actuales.
     if (sede.isEmpty || tipo == null) {
       setState(() {
         _unidadesElegibles = [];
@@ -83,6 +94,7 @@ class _CrearDespachoScreenState extends State<CrearDespachoScreen> {
       } else {
         _stockInsuficiente = false;
         if (cantidad > 0) {
+          // Preselecciona las primeras unidades según el orden FEFO entregado por el servicio.
           for (final u in elegibles.take(cantidad)) {
             _idsSeleccionados.add(u['id'] as int);
           }
@@ -91,6 +103,8 @@ class _CrearDespachoScreenState extends State<CrearDespachoScreen> {
     });
   }
 
+  /// Valida el formulario, el stock disponible y la cantidad de unidades seleccionadas,
+  /// y luego persiste la orden de despacho mediante [DespachoService.ejecutarDespacho].
   Future<void> _confirmarOrden() async {
     if (!_formKey.currentState!.validate()) {
       return;
@@ -134,6 +148,8 @@ class _CrearDespachoScreenState extends State<CrearDespachoScreen> {
           backgroundColor: Colors.green,
         ),
       );
+
+      // Reinicia el formulario y el estado local tras confirmar la orden
       _formKey.currentState!.reset();
       _controladorSede.clear();
       _controladorDestino.clear();
@@ -246,6 +262,7 @@ class _CrearDespachoScreenState extends State<CrearDespachoScreen> {
             const SizedBox(height: 16),
             if (_cargandoUnidades)
               const Center(child: CircularProgressIndicator()),
+            // Alerta visual cuando la cantidad solicitada supera el stock disponible
             if (_stockInsuficiente)
               Container(
                 padding: const EdgeInsets.all(12),
@@ -259,6 +276,7 @@ class _CrearDespachoScreenState extends State<CrearDespachoScreen> {
                   style: TextStyle(color: Colors.red),
                 ),
               ),
+            // Lista de unidades con selección manual
             if (!_cargandoUnidades && _unidadesElegibles.isNotEmpty)
               Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -290,6 +308,7 @@ class _CrearDespachoScreenState extends State<CrearDespachoScreen> {
                     ),
                 ],
               ),
+            // Mensaje de error de validación sobre la selección de unidades
             if (_errorUnidades != null)
               Padding(
                 padding: const EdgeInsets.only(top: 8),
@@ -299,6 +318,7 @@ class _CrearDespachoScreenState extends State<CrearDespachoScreen> {
                 ),
               ),
             const SizedBox(height: 20),
+            // Botón de confirmación
             ElevatedButton(
               onPressed: (_guardando || _stockInsuficiente)
                   ? null
