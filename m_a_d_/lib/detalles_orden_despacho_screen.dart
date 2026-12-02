@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:m_a_d_/orden_despacho.dart';
 import 'package:m_a_d_/repositories/despacho_repository.dart';
 import 'package:m_a_d_/repositories/unidad_repository.dart';
+import 'package:m_a_d_/widgets/despacho_acciones_ui.dart';
 
 /// Detalles de una orden de despacho: datos de la orden, unidades vinculadas y
 /// controles de gestion los cuales solo estan habilitados mientras la orden esta "Pendiente".
@@ -17,6 +18,7 @@ class _DetallesOrdenDespachoScreenState extends State<DetallesOrdenDespachoScree
   OrdenDespacho? _orden;
   List<Map<String, dynamic>> _unidades = [];
   bool _estaCargando = true;
+  bool _procesando = false;
 
   @override
   void initState() {
@@ -55,6 +57,77 @@ class _DetallesOrdenDespachoScreenState extends State<DetallesOrdenDespachoScree
     }
   }
 
+  void _mostrarNotificacion(String mensaje, {bool esError = false}) {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(mensaje),
+        backgroundColor: esError ? Colors.red.shade800 : Colors.green.shade700,
+      ),
+    );
+  }
+
+  Future<void> _ejecutarAccion({
+    required Future<void> Function() operacion,
+    required String mensajeExito,
+  }) async {
+    setState(() => _procesando = true);
+    try {
+      await operacion();
+      await _cargarDetalle();
+      _mostrarNotificacion(mensajeExito);
+    } on DespachoNoModificableException catch (e) {
+      await _cargarDetalle();
+      _mostrarNotificacion(e.mensaje, esError: true);
+    } catch (e) {
+      _mostrarNotificacion('Error al actualizar el despacho: $e', esError: true);
+    } finally {
+      if (mounted) {
+        setState(() => _procesando = false);
+      }
+    }
+  }
+
+  Future<void> _manejarEditarDestino(OrdenDespacho orden) async {
+    final nuevoDestino = await mostrarModalEditarDestino(
+      context,
+      destinoActual: orden.centroMedicoDestino,
+    );
+    if (nuevoDestino == null) return;
+
+    await _ejecutarAccion(
+      operacion: () =>
+          DespachoRepository.actualizarDestino(orden.id, nuevoDestino),
+      mensajeExito: 'Destino del despacho actualizado correctamente.',
+    );
+  }
+
+  Future<void> _manejarCancelarOrden(OrdenDespacho orden) async {
+    final confirmado = await mostrarDialogoCancelarOrden(
+      context,
+      idOrden: orden.id,
+    );
+    if (!confirmado) return;
+
+    await _ejecutarAccion(
+      operacion: () => DespachoRepository.cancelarOrden(orden.id),
+      mensajeExito: 'Orden cancelada y unidades liberadas al inventario.',
+    );
+  }
+
+  Future<void> _manejarConfirmarSalida(OrdenDespacho orden) async {
+    final confirmado = await mostrarDialogoMarcarEnRuta(
+      context,
+      idOrden: orden.id,
+    );
+    if (!confirmado) return;
+
+    await _ejecutarAccion(
+      operacion: () => DespachoRepository.confirmarSalida(orden.id),
+      mensajeExito: 'Despacho marcado como "En ruta".',
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final orden = _orden;
@@ -74,6 +147,7 @@ class _DetallesOrdenDespachoScreenState extends State<DetallesOrdenDespachoScree
 
   Widget _construirDetalle(OrdenDespacho orden) {
     final esPendiente = orden.estado == 'Pendiente';
+    final puedeModificar = esPendiente && !_procesando;
 
     return ListView(
       padding: const EdgeInsets.all(16),
@@ -112,10 +186,8 @@ class _DetallesOrdenDespachoScreenState extends State<DetallesOrdenDespachoScree
           style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
         ),
         const SizedBox(height: 8),
-        // Los controles solo se habilitan con la orden "Pendiente".
-        // (Su accion se conecta en la Task 6.3)
         OutlinedButton(
-          onPressed: esPendiente ? () {} : null,
+          onPressed: puedeModificar ? () => _manejarEditarDestino(orden) : null,
           child: const Text('Editar destino'),
         ),
         const SizedBox(height: 8),
@@ -123,12 +195,12 @@ class _DetallesOrdenDespachoScreenState extends State<DetallesOrdenDespachoScree
           style: OutlinedButton.styleFrom(
             foregroundColor: Colors.red.shade700,
           ),
-          onPressed: esPendiente ? () {} : null,
+          onPressed: puedeModificar ? () => _manejarCancelarOrden(orden) : null,
           child: const Text('Cancelar orden'),
         ),
         const SizedBox(height: 8),
         FilledButton(
-          onPressed: esPendiente ? () {} : null,
+          onPressed: puedeModificar ? () => _manejarConfirmarSalida(orden) : null,
           child: const Text('Confirmar salida'),
         ),
       ],
