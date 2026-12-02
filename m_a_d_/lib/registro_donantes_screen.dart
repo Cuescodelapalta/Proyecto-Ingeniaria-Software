@@ -77,7 +77,7 @@ class _RegistroDonanteScreenState extends State<RegistroDonanteScreen> {
                 controlador: _controladorRut,
                 etiqueta: 'RUT',
                 inputFormatters: [
-                  FilteringTextInputFormatter.allow(RegExp(r'[0-9K]')),
+                  FilteringTextInputFormatter.allow(RegExp(r'[0-9kK]')),
                 ],
                 validador: (value) {
                   if (value == null || value.trim().isEmpty) {  
