@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
-import 'package:m_a_d_/registro_unidades_screen.dart';
-import 'package:m_a_d_/inventario_unidades_screen.dart';
-import 'package:m_a_d_/registro_donantes_screen.dart';
-import 'package:m_a_d_/lista_donantes_screen.dart';
-import 'package:m_a_d_/crear_despacho_screen.dart';
-import 'package:m_a_d_/ordenes_despacho_screen.dart';
+import 'package:m_a_d_/screens/registro_unidades_screen.dart';
+import 'package:m_a_d_/screens/inventario_unidades_screen.dart';
+import 'package:m_a_d_/screens/registro_donantes_screen.dart';
+import 'package:m_a_d_/screens/lista_donantes_screen.dart';
+import 'package:m_a_d_/screens/crear_despacho_screen.dart';
+import 'package:m_a_d_/screens/ordenes_despacho_screen.dart';
 
 class HomeScreen extends StatelessWidget {
   const HomeScreen({super.key});

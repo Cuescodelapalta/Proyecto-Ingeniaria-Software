@@ -3,7 +3,7 @@ import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:m_a_d_/crear_despacho_screen.dart';
+import 'package:m_a_d_/screens/crear_despacho_screen.dart';
 
 void main() {
   final unidadesFile = File('unidades.json');

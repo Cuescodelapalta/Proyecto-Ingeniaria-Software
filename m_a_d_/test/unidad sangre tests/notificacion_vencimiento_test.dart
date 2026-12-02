@@ -4,7 +4,7 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:m_a_d_/repositories/unidad_repository.dart';
-import 'package:m_a_d_/inventario_unidades_screen.dart';
+import 'package:m_a_d_/screens/inventario_unidades_screen.dart';
 
 void main() {
   const String testFilePath = 'unidades.json';

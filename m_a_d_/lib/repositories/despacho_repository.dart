@@ -1,7 +1,7 @@
 import 'dart:convert';
 import 'dart:io';
 
-import 'package:m_a_d_/orden_despacho.dart';
+import 'package:m_a_d_/misc/orden_despacho.dart';
 
 /// Guarda y consulta órdenes de despacho en `ordenes_despacho.json`.
 class DespachoRepository {

@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
-import 'package:m_a_d_/detalles_orden_despacho_screen.dart';
-import 'package:m_a_d_/orden_despacho.dart';
+import 'package:m_a_d_/screens/detalles_orden_despacho_screen.dart';
+import 'package:m_a_d_/misc/orden_despacho.dart';
 import 'package:m_a_d_/repositories/despacho_repository.dart';
 
 /// Lista las órdenes de despacho con su ruta ("sede origen → hospital destino")

@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart' show FilteringTextInputFormatter;
-import 'package:m_a_d_/validador_donacion.dart';
+import 'package:m_a_d_/misc/validador_donacion.dart';
 
 /// Formulario para registrar una unidad de sangre.
 class RegistroUnidadesScreen extends StatefulWidget {

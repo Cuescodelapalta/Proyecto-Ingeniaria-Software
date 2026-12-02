@@ -2,7 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:m_a_d_/repositories/donante_repository.dart';
-import 'package:m_a_d_/registro_donantes_screen.dart';
+import 'package:m_a_d_/screens/registro_donantes_screen.dart';
 
 /// Lista donantes y permite filtrar por nombre y RUT, incluso en conjunto.
 ///

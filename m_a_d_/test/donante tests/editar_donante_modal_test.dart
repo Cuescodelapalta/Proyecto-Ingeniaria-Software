@@ -2,7 +2,7 @@ import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:m_a_d_/editar_donante_modal.dart';
+import 'package:m_a_d_/misc/editar_donante_modal.dart';
 import 'package:m_a_d_/repositories/donante_repository.dart';
 
 void main() {

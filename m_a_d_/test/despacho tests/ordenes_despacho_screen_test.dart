@@ -3,8 +3,8 @@ import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:m_a_d_/orden_despacho.dart';
-import 'package:m_a_d_/ordenes_despacho_screen.dart';
+import 'package:m_a_d_/misc/orden_despacho.dart';
+import 'package:m_a_d_/screens/ordenes_despacho_screen.dart';
 import 'package:m_a_d_/repositories/despacho_repository.dart';
 
 void main() {

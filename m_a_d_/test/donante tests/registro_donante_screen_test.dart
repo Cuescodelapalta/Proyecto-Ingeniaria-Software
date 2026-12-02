@@ -3,7 +3,7 @@ import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:m_a_d_/registro_donantes_screen.dart';
+import 'package:m_a_d_/screens/registro_donantes_screen.dart';
 
 void main() {
   const String testFilePath = 'donantes.json';
