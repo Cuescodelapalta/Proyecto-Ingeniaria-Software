@@ -2,11 +2,12 @@ import 'package:flutter/material.dart';
 import 'package:m_a_d_/registro_unidades_screen.dart';
 import 'package:m_a_d_/inventario_unidades_screen.dart';
 import 'package:m_a_d_/registro_donantes_screen.dart';
-import 'package:m_a_d_/crear_despacho_screen.dart';
 import 'package:m_a_d_/lista_donantes_screen.dart';
+import 'package:m_a_d_/crear_despacho_screen.dart';
+import 'package:m_a_d_/ordenes_despacho_screen.dart';
 
 class HomeScreen extends StatelessWidget {
-  const HomeScreen({super.key}); 
+  const HomeScreen({super.key});
 
   @override
   Widget build(BuildContext context) {
@@ -28,11 +29,30 @@ class HomeScreen extends StatelessWidget {
                 onPressed: () {
                   Navigator.push(
                     context,
-                    MaterialPageRoute(builder: (_) => const RegistroDonanteScreen()),
+                    MaterialPageRoute(
+                      builder: (_) => const RegistroDonanteScreen(),
+                    ),
                   );
                 },
                 icon: const Icon(Icons.person_add_outlined),
                 label: const Text('Registro donantes'),
+                style: ElevatedButton.styleFrom(
+                  padding: const EdgeInsets.symmetric(vertical: 14),
+                ),
+              ),
+              const SizedBox(height: 16),
+              // Botón para ir al listado de donantes
+              ElevatedButton.icon(
+                onPressed: () {
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (_) => const ListaDonantesScreen(),
+                    ),
+                  );
+                },
+                icon: const Icon(Icons.people_outline),
+                label: const Text('Lista de donantes'),
                 style: ElevatedButton.styleFrom(
                   padding: const EdgeInsets.symmetric(vertical: 14),
                 ),
@@ -43,25 +63,13 @@ class HomeScreen extends StatelessWidget {
                 onPressed: () {
                   Navigator.push(
                     context,
-                    MaterialPageRoute(builder: (_) => const RegistroUnidadesScreen()),
+                    MaterialPageRoute(
+                      builder: (_) => const RegistroUnidadesScreen(),
+                    ),
                   );
                 },
                 icon: const Icon(Icons.add_circle_outline),
                 label: const Text('Registrar nueva unidad'),
-                style: ElevatedButton.styleFrom(
-                  padding: const EdgeInsets.symmetric(vertical: 14),
-                ),
-              ),
-              const SizedBox(height: 16),
-              ElevatedButton.icon(
-                onPressed: () {
-                  Navigator.push(
-                    context,
-                    MaterialPageRoute(builder: (_) => const ListaDonantesScreen()),
-                  );
-                },
-                icon: const Icon(Icons.people_outline),
-                label: const Text('Lista de donantes'),
                 style: ElevatedButton.styleFrom(
                   padding: const EdgeInsets.symmetric(vertical: 14),
                 ),
@@ -72,7 +80,9 @@ class HomeScreen extends StatelessWidget {
                 onPressed: () {
                   Navigator.push(
                     context,
-                    MaterialPageRoute(builder: (_) => const InventarioUnidadesScreen()),
+                    MaterialPageRoute(
+                      builder: (_) => const InventarioUnidadesScreen(),
+                    ),
                   );
                 },
                 icon: const Icon(Icons.inventory_2_outlined),
@@ -89,13 +99,34 @@ class HomeScreen extends StatelessWidget {
                 onPressed: () {
                   Navigator.push(
                     context,
-                    MaterialPageRoute(builder: (_) => const CrearDespachoScreen()),
+                    MaterialPageRoute(
+                      builder: (_) => const CrearDespachoScreen(),
+                    ),
                   );
                 },
                 icon: const Icon(Icons.local_shipping_outlined),
                 label: const Text('Despachar unidades '),
                 style: ElevatedButton.styleFrom(
                   padding: const EdgeInsets.symmetric(vertical: 14),
+                ),
+              ),
+              const SizedBox(height: 16),
+              // Botón para ir al listado de órdenes de despacho
+              ElevatedButton.icon(
+                onPressed: () {
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (_) => const OrdenesDespachoScreen(),
+                    ),
+                  );
+                },
+                icon: const Icon(Icons.list_alt_outlined),
+                label: const Text('Órdenes de despacho'),
+                style: ElevatedButton.styleFrom(
+                  padding: const EdgeInsets.symmetric(vertical: 14),
+                  backgroundColor: Colors.red.shade50,
+                  foregroundColor: Colors.red.shade800,
                 ),
               ),
             ],
