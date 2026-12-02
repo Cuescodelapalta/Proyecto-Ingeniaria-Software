@@ -58,6 +58,37 @@ class _RegistroDonanteScreenState extends State<RegistroDonanteScreen> {
     super.dispose();
   }
 
+  String? _validarFechaNacimiento(String? value) {
+    final fechaIngresada = value?.trim() ?? '';
+    if (fechaIngresada.isEmpty) {
+      return 'La fecha de nacimiento es obligatoria';
+    }
+
+    if (!RegExp(r'^\d{2}/\d{2}/\d{4}$').hasMatch(fechaIngresada)) {
+      return 'Ingresa la fecha con formato DD/MM/YYYY';
+    }
+
+    final partes = fechaIngresada.split('/');
+    final dia = int.parse(partes[0]);
+    final mes = int.parse(partes[1]);
+    final anio = int.parse(partes[2]);
+    final fecha = DateTime(anio, mes, dia);
+
+    if (anio < 1 ||
+        fecha.year != anio ||
+        fecha.month != mes ||
+        fecha.day != dia) {
+      return 'Ingresa una fecha válida';
+    }
+
+    final hoy = DateTime.now();
+    if (fecha.isAfter(DateTime(hoy.year, hoy.month, hoy.day))) {
+      return 'La fecha de nacimiento no puede ser futura';
+    }
+
+    return null;
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -109,15 +140,13 @@ class _RegistroDonanteScreenState extends State<RegistroDonanteScreen> {
               _construirCampoTexto(
                 controlador: _controladorFechaNacimiento,
                 etiqueta: 'Fecha de nacimiento',
+                keyboardType: TextInputType.datetime,
+                hintText: 'DD/MM/YYYY',
                 inputFormatters: [
                   FilteringTextInputFormatter.allow(RegExp(r'[0-9/]')),
+                  LengthLimitingTextInputFormatter(10),
                 ],
-                validador: (value) {
-                  if (value == null || value.trim().isEmpty) {
-                    return 'La fecha de nacimiento es obligatoria';
-                  }
-                  return null;
-                },
+                validador: _validarFechaNacimiento,
               ),
               const SizedBox(height: 16),
               _construirCampoTexto(
@@ -247,7 +276,7 @@ class _RegistroDonanteScreenState extends State<RegistroDonanteScreen> {
                     final nuevoDonante = {
                       'rut': _controladorRut.text.trim(),
                       'nombre': _controladorNombre.text.trim(),
-                      'fechaNacimiento': _controladorFechaNacimiento.text.trim(),
+                      'fechaNacimiento': _fechaNacimientoEnFormatoIso(),
                       'peso': double.tryParse(_controladorPeso.text.trim()) ?? 0.0,
                       'tipoSangre': _tipoSangreSeleccionado,
                       'telefono': int.tryParse(_controladorTelefono.text.trim()) ?? 0,
@@ -294,6 +323,11 @@ class _RegistroDonanteScreenState extends State<RegistroDonanteScreen> {
     );
   }
 
+  String _fechaNacimientoEnFormatoIso() {
+    final partes = _controladorFechaNacimiento.text.trim().split('/');
+    return '${partes[2]}-${partes[1]}-${partes[0]}';
+  }
+
   /// Construye una celda de texto reutilizable para las distintas opciones.
   /// [controlador] administra el texto ingresado.
   /// [etiqueta] define el texto flotante de ayuda visual.
@@ -304,12 +338,16 @@ class _RegistroDonanteScreenState extends State<RegistroDonanteScreen> {
     required String etiqueta,
     FormFieldValidator<String>? validador,
     List<TextInputFormatter>? inputFormatters,
+    TextInputType? keyboardType,
+    String? hintText,
   }) {
     return TextFormField(
       controller: controlador,
       inputFormatters: inputFormatters,
+      keyboardType: keyboardType,
       decoration: InputDecoration(
         labelText: etiqueta,
+        hintText: hintText,
         border: const OutlineInputBorder(),
       ),
       validator: validador,
