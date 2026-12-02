@@ -77,6 +77,41 @@ void main() {
     expect(find.text('RUT: 123456785'), findsOneWidget);
   });
 
+  testWidgets('abre la edición del donante desde el listado', (
+    tester,
+  ) async {
+    await tester.runAsync(
+      () => file.writeAsString(
+        jsonEncode([
+          {
+            'nombre': 'Ana Pérez',
+            'rut': '123456785',
+            'fechaNacimiento': '2000-01-01',
+            'peso': 70.0,
+            'tipoSangre': 'O+',
+            'telefono': 912345678,
+            'elegibilidad': 'Apto',
+            'fechaRetorno': null,
+          },
+        ]),
+      ),
+    );
+
+    await tester.pumpWidget(const MaterialApp(home: ListaDonantesScreen()));
+    await _esperarCargaDonantes(tester);
+
+    await tester.tap(find.byTooltip('Editar donante'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Editar Donante'), findsOneWidget);
+    expect(find.byKey(const Key('campo_editar_nombre')), findsOneWidget);
+    await tester.tap(find.byKey(const Key('boton_cancelar_edicion')));
+    await tester.pumpAndSettle();
+    expect(find.text('Editar Donante'), findsNothing);
+    expect(find.text('Ana Pérez'), findsOneWidget);
+    expect(find.text('RUT: 123456785'), findsOneWidget);
+  });
+
   testWidgets('muestra los datos al seleccionar un donante', (tester) async {
     await tester.runAsync(
       () => file.writeAsString(
