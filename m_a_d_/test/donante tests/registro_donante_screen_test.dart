@@ -93,6 +93,71 @@ void main() {
       expect(find.text('Un donante diferido debe registrar cuándo podrá volver a donar.'), findsOneWidget);
     });
 
+    testWidgets('Valida formato y existencia de la fecha de nacimiento', (WidgetTester tester) async {
+      await tester.pumpWidget(
+        const MaterialApp(
+          home: RegistroDonanteScreen(),
+        ),
+      );
+      await tester.pump();
+
+      final campoFechaNacimiento = find.byType(TextFormField).at(2);
+      final botonGuardar = find.widgetWithText(ElevatedButton, 'Guardar');
+
+      await tester.enterText(campoFechaNacimiento, '1995-05-12');
+      await tester.tap(botonGuardar);
+      await tester.pump();
+      expect(find.text('Ingresa la fecha con formato DD/MM/YYYY'), findsOneWidget);
+
+      await tester.enterText(campoFechaNacimiento, '31/02/1995');
+      await tester.tap(botonGuardar);
+      await tester.pump();
+      expect(find.text('Ingresa una fecha válida'), findsOneWidget);
+    });
+
+    testWidgets('Rechaza un RUT con dígito verificador incorrecto', (WidgetTester tester) async {
+      await tester.pumpWidget(
+        const MaterialApp(
+          home: RegistroDonanteScreen(),
+        ),
+      );
+      await tester.pump();
+
+      final campoRut = find.byType(TextFormField).first;
+      await tester.enterText(campoRut, '1234567890');
+      expect(
+        tester.widget<TextFormField>(campoRut).controller!.text,
+        '123456789',
+      );
+      await tester.tap(find.widgetWithText(ElevatedButton, 'Guardar'));
+      await tester.pump();
+
+      expect(find.text('El dígito verificador del RUT no es válido'), findsOneWidget);
+    });
+
+    testWidgets('Limita el teléfono a nueve dígitos e indica que no se use +56', (WidgetTester tester) async {
+      await tester.pumpWidget(
+        const MaterialApp(
+          home: RegistroDonanteScreen(),
+        ),
+      );
+      await tester.pump();
+
+      final campoTelefono = find.byType(TextFormField).at(4);
+      await tester.enterText(campoTelefono, '9123456789');
+      await tester.ensureVisible(campoTelefono);
+      await tester.pumpAndSettle();
+
+      expect(
+        tester.widget<TextFormField>(campoTelefono).controller!.text,
+        '912345678',
+      );
+      expect(
+        find.text('Máximo 9 dígitos. No incluyas el código de país.'),
+        findsOneWidget,
+      );
+    });
+
     testWidgets('Flujo completo: Registra un donante Apto exitosamente en la UI y persiste en donantes.json', (WidgetTester tester) async {
       tester.view.physicalSize = const Size(1200, 1400);
       tester.view.devicePixelRatio = 1.0;
@@ -108,7 +173,10 @@ void main() {
       // Rellenar los campos de texto
       await tester.enterText(find.byType(TextFormField).at(0), '123456785'); // RUT
       await tester.enterText(find.byType(TextFormField).at(1), 'Juan Pérez'); // Nombre
-      await tester.enterText(find.byType(TextFormField).at(2), '1995-05-12'); // Fecha Nacimiento
+      await tester.enterText(
+        find.byType(TextFormField).at(2),
+        '12/05/1995',
+      ); // Fecha de nacimiento
       await tester.enterText(find.byType(TextFormField).at(3), '75.5'); // Peso
       await tester.enterText(find.byType(TextFormField).at(4), '912345678'); // Teléfono
 
@@ -152,6 +220,7 @@ void main() {
       expect(listaDonantes.length, 1);
       expect(listaDonantes.first['rut'], '123456785');
       expect(listaDonantes.first['nombre'], 'Juan Pérez');
+      expect(listaDonantes.first['fechaNacimiento'], '1995-05-12');
       expect(listaDonantes.first['tipoSangre'], 'O+');
       expect(listaDonantes.first['elegibilidad'], 'Apto');
     });
