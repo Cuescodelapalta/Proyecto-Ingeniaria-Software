@@ -3,7 +3,7 @@ import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:m_a_d_/lista_donantes_screen.dart';
+import 'package:m_a_d_/screens/lista_donantes_screen.dart';
 
 Future<void> _esperarCargaDonantes(WidgetTester tester) async {
   var intentos = 0;

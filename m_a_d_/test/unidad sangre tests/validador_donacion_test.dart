@@ -2,7 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:m_a_d_/validador_donacion.dart';
+import 'package:m_a_d_/misc/validador_donacion.dart';
 
 void main() {
   const String testFileDonantes = 'donantes.json';

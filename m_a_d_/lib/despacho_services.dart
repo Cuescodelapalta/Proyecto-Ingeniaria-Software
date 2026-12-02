@@ -1,6 +1,6 @@
 import 'package:m_a_d_/repositories/despacho_repository.dart';
 import 'package:m_a_d_/repositories/unidad_repository.dart';
-import 'package:m_a_d_/orden_despacho.dart';
+import 'package:m_a_d_/misc/orden_despacho.dart';
 
 /// Servicio encargado de la lógica de despacho de unidades de sangre,
 /// aplicando el criterio FEFO y validando la disponibilidad del inventario.
