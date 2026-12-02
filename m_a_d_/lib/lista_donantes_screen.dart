@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:m_a_d_/editar_donante_modal.dart';
 import 'package:m_a_d_/repositories/donante_repository.dart';
 import 'package:m_a_d_/registro_donantes_screen.dart';
 
@@ -141,6 +142,13 @@ class _ListaDonantesScreenState extends State<ListaDonantesScreen> {
       context,
       MaterialPageRoute(builder: (_) => const RegistroDonanteScreen()),
     );
+  }
+
+  /// Abre la edición del donante y recarga el listado si se guardaron cambios.
+  Future<void> _editarDonante(Map<String, dynamic> donante) async {
+    final guardado = await mostrarModalEditarDonante(context, donante);
+    if (!mounted || guardado != true) return;
+    setState(_cargarDonantes);
   }
 
   /// Construye los filtros, el estado del listado y las fichas visibles.
@@ -297,6 +305,11 @@ class _ListaDonantesScreenState extends State<ListaDonantesScreen> {
                               ),
                               subtitle: Text(
                                 'RUT: ${rut.isEmpty ? 'Sin RUT' : rut}',
+                              ),
+                              trailing: IconButton(
+                                tooltip: 'Editar donante',
+                                icon: const Icon(Icons.edit_outlined),
+                                onPressed: () => _editarDonante(donante),
                               ),
                               onTap: () =>
                                   _mostrarDetalleDonante(context, donante),
