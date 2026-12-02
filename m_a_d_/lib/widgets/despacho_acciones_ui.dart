@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:m_a_d_/orden_despacho.dart';
 import 'package:m_a_d_/repositories/despacho_repository.dart';
 
+/// Abre un modal precargado con destinoActual para editar el destino.
 Future<String?> mostrarModalEditarDestino(
   BuildContext context, {
   required String destinoActual,
@@ -81,6 +82,8 @@ class _ModalEditarDestinoDialogState extends State<_ModalEditarDestinoDialog> {
     );
   }
 }
+
+/// Pide confirmación para cancelar la orden idOrden y liberar sus unidades.
 Future<bool> mostrarDialogoCancelarOrden(
   BuildContext context, {
   required int idOrden,
@@ -112,7 +115,7 @@ Future<bool> mostrarDialogoCancelarOrden(
   return confirmado ?? false;
 }
 
-/// Diálogo de confirmación para marcar salida física a "En ruta" (Tarea 6.3 - Parte 2).
+/// Pide confirmación para marcar la salida de la orden idOrden a "En ruta".
 Future<bool> mostrarDialogoMarcarEnRuta(
   BuildContext context, {
   required int idOrden,
@@ -144,7 +147,8 @@ Future<bool> mostrarDialogoMarcarEnRuta(
   return confirmado ?? false;
 }
 
-class TarjetaDespachoInteractiva extends StatefulWidget { 
+/// Tarjeta con controles de gestión para una OrdenDespacho pendiente.
+class TarjetaDespachoInteractiva extends StatefulWidget {
   final OrdenDespacho orden;
   final Future<void> Function(int id, String nuevoDestino)? onGuardarDestino;
   final Future<void> Function(int id)? onCancelarOrden;
@@ -178,7 +182,6 @@ class _TarjetaDespachoInteractivaState
     _estado = widget.orden.estado;
   }
 
-
   @override
   void didUpdateWidget(covariant TarjetaDespachoInteractiva oldWidget) {
     super.didUpdateWidget(oldWidget);
@@ -200,6 +203,7 @@ class _TarjetaDespachoInteractivaState
       ),
     );
   }
+
   Future<void> _ejecutarAccion({
     required Future<void> Function() operacion,
     required VoidCallback onExitoLocal,
@@ -221,14 +225,16 @@ class _TarjetaDespachoInteractivaState
       widget.onOrdenActualizada?.call();
     } catch (e) {
       if (!mounted) return;
-      _mostrarNotificacion('Error al actualizar el despacho: $e', esError: true);
+      _mostrarNotificacion(
+        'Error al actualizar el despacho: $e',
+        esError: true,
+      );
     } finally {
       if (mounted) {
         setState(() => _procesando = false);
       }
     }
   }
-
 
   Future<void> _manejarEdicion() async {
     final nuevoDestino = await mostrarModalEditarDestino(
@@ -254,11 +260,11 @@ class _TarjetaDespachoInteractivaState
     if (!confirmado) return;
     await _ejecutarAccion(
       operacion: () => widget.onCancelarOrden != null
-        ? widget.onCancelarOrden!(widget.orden.id)
-        : DespachoRepository.cancelarOrden(widget.orden.id),
+          ? widget.onCancelarOrden!(widget.orden.id)
+          : DespachoRepository.cancelarOrden(widget.orden.id),
       onExitoLocal: () => _estado = 'Cancelada',
       mensajeExito: 'Orden cancelada y unidades liberadas al inventario.',
-      );
+    );
   }
 
   Future<void> _manejarSalidaEnRuta() async {
@@ -267,7 +273,7 @@ class _TarjetaDespachoInteractivaState
       idOrden: widget.orden.id,
     );
     if (!confirmado) return;
-    
+
     await _ejecutarAccion(
       operacion: () => widget.onMarcarEnRuta != null
           ? widget.onMarcarEnRuta!(widget.orden.id)
@@ -307,12 +313,12 @@ class _TarjetaDespachoInteractivaState
             const SizedBox(height: 4),
             Text(
               'Orden #${widget.orden.id} • ${widget.orden.unidadesIds.length} unidad(es)',
-            style: TextStyle(color: Colors.grey.shade700, fontSize: 13),
-        ),
-        if (esPendiente) ...[
+              style: TextStyle(color: Colors.grey.shade700, fontSize: 13),
+            ),
+            if (esPendiente) ...[
               const SizedBox(height: 12),
               Wrap(
-                spacing : 8,
+                spacing: 8,
                 runSpacing: 8,
                 children: [
                   OutlinedButton.icon(

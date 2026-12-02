@@ -11,10 +11,12 @@ class DetallesOrdenDespachoScreen extends StatefulWidget {
   final int ordenId;
 
   @override
-  State<DetallesOrdenDespachoScreen> createState() => _DetallesOrdenDespachoScreenState();
+  State<DetallesOrdenDespachoScreen> createState() =>
+      _DetallesOrdenDespachoScreenState();
 }
 
-class _DetallesOrdenDespachoScreenState extends State<DetallesOrdenDespachoScreen> {
+class _DetallesOrdenDespachoScreenState
+    extends State<DetallesOrdenDespachoScreen> {
   OrdenDespacho? _orden;
   List<Map<String, dynamic>> _unidades = [];
   bool _estaCargando = true;
@@ -80,7 +82,10 @@ class _DetallesOrdenDespachoScreenState extends State<DetallesOrdenDespachoScree
       await _cargarDetalle();
       _mostrarNotificacion(e.mensaje, esError: true);
     } catch (e) {
-      _mostrarNotificacion('Error al actualizar el despacho: $e', esError: true);
+      _mostrarNotificacion(
+        'Error al actualizar el despacho: $e',
+        esError: true,
+      );
     } finally {
       if (mounted) {
         setState(() => _procesando = false);
@@ -192,15 +197,15 @@ class _DetallesOrdenDespachoScreenState extends State<DetallesOrdenDespachoScree
         ),
         const SizedBox(height: 8),
         OutlinedButton(
-          style: OutlinedButton.styleFrom(
-            foregroundColor: Colors.red.shade700,
-          ),
+          style: OutlinedButton.styleFrom(foregroundColor: Colors.red.shade700),
           onPressed: puedeModificar ? () => _manejarCancelarOrden(orden) : null,
           child: const Text('Cancelar orden'),
         ),
         const SizedBox(height: 8),
         FilledButton(
-          onPressed: puedeModificar ? () => _manejarConfirmarSalida(orden) : null,
+          onPressed: puedeModificar
+              ? () => _manejarConfirmarSalida(orden)
+              : null,
           child: const Text('Confirmar salida'),
         ),
       ],
