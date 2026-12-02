@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:m_a_d_/orden_despacho.dart';
+import 'package:m_a_d_/misc/orden_despacho.dart';
 import 'package:m_a_d_/repositories/despacho_repository.dart';
 
 /// Abre un modal precargado con destinoActual para editar el destino.

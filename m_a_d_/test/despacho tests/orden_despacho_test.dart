@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:m_a_d_/orden_despacho.dart';
+import 'package:m_a_d_/misc/orden_despacho.dart';
 
 void main() {
   group('OrdenDespacho', () {

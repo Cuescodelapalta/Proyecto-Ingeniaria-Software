@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:m_a_d_/home_screen.dart';
-import 'package:m_a_d_/registro_donantes_screen.dart';
-import 'package:m_a_d_/registro_unidades_screen.dart';
-import 'package:m_a_d_/inventario_unidades_screen.dart';
+import 'package:m_a_d_/screens/home_screen.dart';
+import 'package:m_a_d_/screens/registro_donantes_screen.dart';
+import 'package:m_a_d_/screens/registro_unidades_screen.dart';
+import 'package:m_a_d_/screens/inventario_unidades_screen.dart';
 
 void main() {
   group('HomeScreen - Pruebas de Interfaz y Navegación', () {

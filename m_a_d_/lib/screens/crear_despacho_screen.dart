@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:m_a_d_/despacho_services.dart';
+import 'package:m_a_d_/misc/despacho_services.dart';
 
 /// Pantalla para crear y confirmar una nueva orden de despacho de unidades de sangre
 /// 
