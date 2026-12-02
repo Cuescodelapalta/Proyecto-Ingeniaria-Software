@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:m_a_d_/repositories/donante_repository.dart';
+import 'package:m_a_d_/rut_validator.dart';
 
 /// Pantalla para el registro de información de donantes
 /// Captura los datos ingresados mediante un formulario interactivo.
@@ -109,16 +110,12 @@ class _RegistroDonanteScreenState extends State<RegistroDonanteScreen> {
                 etiqueta: 'RUT',
                 inputFormatters: [
                   FilteringTextInputFormatter.allow(RegExp(r'[0-9kK]')),
+                  LengthLimitingTextInputFormatter(9),
                 ],
-                validador: (value) {
-                  if (value == null || value.trim().isEmpty) {  
-                    return 'El RUT es obligatorio';
-                  }
-                  if (!RegExp(r'^\d{1,8}[0-9K]$').hasMatch(value.trim())) {
-                    return 'Ingresa el RUT sin puntos ni guion';
-                  }
-                  return null;
-                },
+                validador: (value) => RutValidator.validate(
+                  value,
+                  requiredMessage: 'El RUT es obligatorio',
+                ),
               ),
               const SizedBox(height: 16),
               _construirCampoTexto(
@@ -245,10 +242,12 @@ class _RegistroDonanteScreenState extends State<RegistroDonanteScreen> {
               _construirCampoTexto(
                 controlador: _controladorTelefono,
                 etiqueta: 'Teléfono',
+                keyboardType: TextInputType.phone,
+                helperText:
+                    'Máximo 9 dígitos. No incluyas el código de país.',
                 inputFormatters: [
                   FilteringTextInputFormatter.digitsOnly,
-                  // Restringe la entrada a solo 11 digitos númericos
-                  LengthLimitingTextInputFormatter(11),
+                  LengthLimitingTextInputFormatter(9),
                 ],
                 validador: (value) {
                   if (value == null || value.trim().isEmpty) {
@@ -340,6 +339,7 @@ class _RegistroDonanteScreenState extends State<RegistroDonanteScreen> {
     List<TextInputFormatter>? inputFormatters,
     TextInputType? keyboardType,
     String? hintText,
+    String? helperText,
   }) {
     return TextFormField(
       controller: controlador,
@@ -348,6 +348,7 @@ class _RegistroDonanteScreenState extends State<RegistroDonanteScreen> {
       decoration: InputDecoration(
         labelText: etiqueta,
         hintText: hintText,
+        helperText: helperText,
         border: const OutlineInputBorder(),
       ),
       validator: validador,

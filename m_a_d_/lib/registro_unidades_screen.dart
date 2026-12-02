@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart' show FilteringTextInputFormatter;
+import 'package:m_a_d_/rut_validator.dart';
 import 'package:m_a_d_/validador_donacion.dart';
 
 /// Formulario para registrar una unidad de sangre.
@@ -67,44 +68,6 @@ class _RegistroUnidadesScreenState extends State<RegistroUnidadesScreen> {
     );
   }
 
-  /// Comprueba el formato y el dígito verificador chileno del RUT.
-  String? _validarRut(String? value) {
-    if (value == null || value.isEmpty) {
-      return 'Completa este campo';
-    }
-
-    final rut = value.toUpperCase();
-    final formatoValido = RegExp(r'^\d{1,8}[0-9K]$').hasMatch(rut);
-    if (!formatoValido) {
-      return 'Ingresa el RUT sin puntos ni guion (ej. 123456785)';
-    }
-
-    final cuerpo = rut.substring(0, rut.length - 1);
-    if (cuerpo.startsWith('0')) {
-      return 'Ingresa un RUT válido (ej. 123456785)';
-    }
-
-    var suma = 0;
-    var multiplicador = 2;
-    // Calcula la suma ponderada usada por el algoritmo módulo 11.
-    for (var i = cuerpo.length - 1; i >= 0; i--) {
-      suma += int.parse(cuerpo[i]) * multiplicador;
-      multiplicador = multiplicador == 7 ? 2 : multiplicador + 1;
-    }
-
-    final resto = 11 - (suma % 11);
-    final digitoVerificador = switch (resto) {
-      11 => '0',
-      10 => 'K',
-      _ => resto.toString(),
-    };
-
-    if (rut[rut.length - 1] != digitoVerificador) {
-      return 'El dígito verificador del RUT no es válido';
-    }
-    return null;
-  }
-
   /// Acepta solo cantidades enteras de mililitros mayores que cero.
   String? _validarCantidadDonada(String? value) {
     final cantidad = int.tryParse(value ?? '');
@@ -136,7 +99,7 @@ class _RegistroUnidadesScreenState extends State<RegistroUnidadesScreen> {
                 labelText: 'RUT',
                 border: OutlineInputBorder(),
               ),
-              validator: _validarRut,
+              validator: RutValidator.validate,
             ),
             SizedBox(height: 16),
             // La fecha se elige con el selector y se muestra en formato dd/mm/aaaa.
